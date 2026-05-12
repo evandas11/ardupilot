@@ -1,0 +1,13 @@
+torch>=2.2.0
+numpy>=1.26.0
+pandas>=2.2.0
+scipy>=1.12.0
+pymavlink>=2.4.41
+requests>=2.31.0
+zeep>=4.2.1
+pyserial>=3.5
+tqdm>=4.66.0
+matplotlib>=3.8.0
+scikit-learn>=1.4.0
+pyyaml>=6.0.1
+rich>=13.7.0

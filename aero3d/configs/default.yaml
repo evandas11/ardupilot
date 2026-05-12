@@ -1,0 +1,103 @@
+# aero3d default configuration
+
+flightaxis:
+  host: "127.0.0.1"
+  port: 18083
+  rate_hz: 100
+  timeout_s: 5.0
+
+data_collection:
+  output_dir: "data/raw"
+  csv_flush_interval: 100          # flush every N rows
+  stick_deadband: 0.01             # ignore stick noise below this fraction
+  min_segment_duration_s: 2.0      # discard segments shorter than this
+
+maneuver_segmenter:
+  window_s: 0.5                    # sliding window for signature detection
+  min_confidence: 0.70             # minimum classifier confidence to label
+  overlap_fraction: 0.25           # window overlap
+
+# State vector fields (order matters — must match model input)
+state_fields:
+  - roll_rad
+  - pitch_rad
+  - yaw_rad
+  - roll_rate_rads
+  - pitch_rate_rads
+  - yaw_rate_rads
+  - airspeed_ms
+  - altitude_m
+  - accel_x_ms2
+  - accel_y_ms2
+  - accel_z_ms2
+  - throttle_pct          # previous throttle (autoregressive)
+  - roll_cmd_pct          # previous roll cmd
+  - pitch_cmd_pct         # previous pitch cmd
+  - yaw_cmd_pct           # previous yaw cmd
+
+# Action vector fields
+action_fields:
+  - throttle_pct
+  - roll_cmd_pct
+  - pitch_cmd_pct
+  - yaw_cmd_pct
+
+model:
+  state_dim: 15
+  action_dim: 4
+  hidden_dim: 256
+  num_layers: 4
+  dropout: 0.1
+  sequence_len: 20                 # LSTM lookback window (timesteps)
+  architecture: "lstm_bc"          # lstm_bc | mlp_bc | transformer_bc
+
+training:
+  batch_size: 256
+  learning_rate: 3.0e-4
+  weight_decay: 1.0e-5
+  epochs: 200
+  val_fraction: 0.15
+  early_stopping_patience: 20
+  lr_scheduler: "cosine"
+  grad_clip: 1.0
+  augmentation:
+    mirror_roll: true              # flip roll axis for symmetry
+    noise_std: 0.02                # Gaussian noise on state inputs
+    time_warp: true                # random temporal stretching ±10%
+    dropout_state: 0.05            # randomly zero individual state dims
+
+inference:
+  device: "cpu"                    # cpu | cuda | mps
+  max_latency_ms: 15.0             # watchdog threshold
+  smoothing_alpha: 0.3             # exponential smoothing on outputs
+
+safety:
+  altitude_floor_m: 5.0
+  altitude_recovery_m: 10.0
+  airspeed_min_ms: 5.0
+  airspeed_max_ms: 45.0
+  max_roll_deg: 180.0              # full 3D — no roll limit in normal ops
+  max_pitch_deg: 180.0             # full 3D
+  recovery_pitch_deg: 15.0         # nose-up recovery attitude
+  recovery_throttle_pct: 0.75
+  pilot_override_threshold: 0.05   # stick deflection to trigger override
+  watchdog_timeout_ms: 15.0
+
+mavlink:
+  system_id: 1
+  component_id: 191                # MAV_COMP_ID_ONBOARD_COMPUTER
+  heartbeat_rate_hz: 1.0
+  rc_override_rate_hz: 50          # send RC override at 50Hz
+  attitude_timeout_s: 1.0          # stale telemetry threshold
+
+maneuver_classes:
+  hover: 0
+  inverted_hover: 1
+  torque_roll: 2
+  tic_toc: 3
+  waterfall: 4
+  harrier: 5
+  knife_edge_spin: 6
+  rolling_harrier: 7
+  transition: 8
+  unknown: 9
